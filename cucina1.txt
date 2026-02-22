@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Cucina</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+<header>
+  <h1>????? Dashboard Cucina</h1>
+</header>
+
+<main id="kitchen-orders"></main>
+
+<script src="script.js"></script>
+
+</body>
+</html>

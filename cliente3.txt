@@ -1,0 +1,167 @@
+const menuData = [
+  { id: 1, name: "Nigiri Salmone", price: 5, category: "Nigiri", img: "https://picsum.photos/200?1" },
+  { id: 2, name: "Nigiri Tonno", price: 5, category: "Nigiri", img: "https://picsum.photos/200?2" },
+  { id: 3, name: "Uramaki California", price: 8, category: "Uramaki", img: "https://picsum.photos/200?3" },
+  { id: 4, name: "Tempura Roll", price: 9, category: "Uramaki", img: "https://picsum.photos/200?4" },
+  { id: 5, name: "Hosomaki Avocado", price: 6, category: "Hosomaki", img: "https://picsum.photos/200?5" }
+];
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+function saveCart() {
+  localStorage.setItem("cart", JSON.stringify(cart));
+}
+
+function saveOrders() {
+  localStorage.setItem("orders", JSON.stringify(orders));
+}
+
+/* CLIENTE */
+if (document.getElementById("menu")) {
+
+  const menuContainer = document.getElementById("menu");
+  const cartItems = document.getElementById("cart-items");
+  const totalElement = document.getElementById("total");
+  const categoriesNav = document.getElementById("categories");
+
+  function renderCategories() {
+    const categories = [...new Set(menuData.map(item => item.category))];
+    categories.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.textContent = cat;
+      btn.onclick = () => renderMenu(cat);
+      categoriesNav.appendChild(btn);
+    });
+  }
+
+  function renderMenu(category) {
+    menuContainer.innerHTML = "";
+
+    const filtered = category
+      ? menuData.filter(item => item.category === category)
+      : menuData;
+
+    filtered.forEach(item => {
+      const card = document.createElement("div");
+      card.classList.add("card");
+
+      card.innerHTML = `
+        <img src="${item.img}">
+        <div class="card-content">
+          <h3>${item.name}</h3>
+          <p>€${item.price}</p>
+          <button onclick="addToCart(${item.id})">Aggiungi</button>
+        </div>
+      `;
+
+      menuContainer.appendChild(card);
+    });
+  }
+
+  window.addToCart = function(id) {
+    const existing = cart.find(item => item.id === id);
+    if (existing) {
+      existing.quantity++;
+    } else {
+      const item = menuData.find(i => i.id === id);
+      cart.push({ ...item, quantity: 1 });
+    }
+    saveCart();
+    renderCart();
+  }
+
+  function renderCart() {
+    cartItems.innerHTML = "";
+    let total = 0;
+
+    cart.forEach(item => {
+      total += item.price * item.quantity;
+
+      const li = document.createElement("li");
+      li.textContent =
+        `${item.name} x${item.quantity} - €${item.price * item.quantity}`;
+
+      cartItems.appendChild(li);
+    });
+
+    totalElement.textContent = `Totale: €${total}`;
+  }
+
+  document.getElementById("order-btn").addEventListener("click", () => {
+    const tableNumber = document.getElementById("table-number").value;
+    if (!tableNumber || cart.length === 0) {
+      alert("Inserisci tavolo e almeno un prodotto!");
+      return;
+    }
+
+    const newOrder = {
+      id: Date.now(),
+      table: tableNumber,
+      items: cart,
+      status: "Nuovo",
+      time: new Date().toLocaleTimeString()
+    };
+
+    orders.push(newOrder);
+    saveOrders();
+
+    cart = [];
+    saveCart();
+    renderCart();
+
+    alert("Ordine inviato in cucina ?????");
+  });
+
+  renderCategories();
+  renderMenu();
+  renderCart();
+}
+
+/* DASHBOARD CUCINA */
+if (document.getElementById("kitchen-orders")) {
+
+  const kitchenContainer = document.getElementById("kitchen-orders");
+
+  function renderKitchen() {
+    kitchenContainer.innerHTML = "";
+
+    orders.forEach(order => {
+      const card = document.createElement("div");
+      card.classList.add("card");
+
+      card.innerHTML = `
+        <div class="card-content">
+          <h3>?? Tavolo ${order.table}</h3>
+          <p>? ${order.time}</p>
+          <ul>
+            ${order.items.map(i =>
+              `<li>${i.name} x${i.quantity}</li>`).join("")}
+          </ul>
+          <p><strong>Stato:</strong> ${order.status}</p>
+          <button onclick="updateStatus(${order.id})">Cambia Stato</button>
+        </div>
+      `;
+
+      kitchenContainer.appendChild(card);
+    });
+  }
+
+  window.updateStatus = function(id) {
+    const order = orders.find(o => o.id === id);
+
+    if (order.status === "Nuovo") {
+      order.status = "In preparazione";
+    } else if (order.status === "In preparazione") {
+      order.status = "Pronto";
+    } else {
+      orders = orders.filter(o => o.id !== id);
+    }
+
+    saveOrders();
+    renderKitchen();
+  }
+
+  renderKitchen();
+  setInterval(renderKitchen, 2000);
+}
